@@ -1,5 +1,5 @@
 name: concert-news
-run-name: ${{ inputs.line_name || '匿名' }} 訂閱 ${{ inputs.artist }}（${{ inputs.scenario }}）
+run-name: ${{ inputs.line_name || '匿名' }} 訂閱 ${{ inputs.artist }}（${{ inputs.scenario }}｜${{ inputs.group }}）
 
 on:
   workflow_dispatch:
@@ -17,6 +17,16 @@ on:
         description: "收 LINE 通知"
         type: boolean
         default: false
+      group:
+        description: "組別（收 LINE 通知時要選）"
+        type: choice
+        options:
+          - 備課
+          - 1 VIP 組
+          - 2 應援組
+          - 3 搖滾組
+          - 4 安可組
+        default: 備課
       today:
         description: "假設今天是（YYYY-MM-DD，留空＝今天）"
         required: false
@@ -72,7 +82,9 @@ jobs:
       - run: python3 monitor_and_notify.py deploy
         env:
           MESSAGE: ${{ needs.fetch.outputs.message }}
-          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+
+          # 依組別選 token；備課或該組 token 未設定時，落到備課帳號
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ startsWith(inputs.group, '1') && secrets.LINE_TOKEN_1 || startsWith(inputs.group, '2') && secrets.LINE_TOKEN_2 || startsWith(inputs.group, '3') && secrets.LINE_TOKEN_3 || startsWith(inputs.group, '4') && secrets.LINE_TOKEN_4 || secrets.LINE_CHANNEL_ACCESS_TOKEN }}
 
   alert:                          # ⚠️ 前面任何一步失敗就發警示
     needs: [test, fetch, deploy]
@@ -88,4 +100,6 @@ jobs:
           FETCH_RESULT: ${{ needs.fetch.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          
+          # 依組別選 token；備課或該組 token 未設定時，落到備課帳號
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ startsWith(inputs.group, '1') && secrets.LINE_TOKEN_1 || startsWith(inputs.group, '2') && secrets.LINE_TOKEN_2 || startsWith(inputs.group, '3') && secrets.LINE_TOKEN_3 || startsWith(inputs.group, '4') && secrets.LINE_TOKEN_4 || secrets.LINE_CHANNEL_ACCESS_TOKEN }}
